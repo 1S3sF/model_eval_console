@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Bot, MessageSquare, Plus, Send, Square, User, RotateCcw, LoaderCircle, PlugZap } from 'lucide-react';
 import type { ChatSession } from '@/types/workbench';
 import { MAX_CHAT_MESSAGE_LENGTH } from '@/core/chat';
@@ -9,7 +9,7 @@ import { ChatConnection } from './chat-connection';
 import { useChatControls } from './use-chat-controls';
 import s from './workspace.module.css';
 import x from './chat-view.module.css';
-import { ChatAtmosphere } from './chat-atmosphere';
+import { FloatingAtmosphere } from './floating-atmosphere';
 import h from './chat-header.module.css';
 
 function ChatHistory({ selectedId, disabled, onSelect }: { selectedId?: string; disabled: boolean; onSelect: (session: ChatSession) => void }) {
@@ -33,13 +33,13 @@ function MessageList({ session, sending, onPrompt }: { session?: ChatSession; se
 }
 
 export function ChatView() {
+  const [atmosphereOpen, setAtmosphereOpen] = useState(false);
   const { chat, config, input, setInput, validation, connectionOpen, setConnectionOpen, applyConnection, sendQuestion, selectHistory, newChat } = useChatControls();
-  return <><header className={h.header}>
+  return <div className={x.chatWorkspace} data-atmosphere-open={atmosphereOpen}><header className={h.header}>
     <div className={h.identity}><span className={h.icon}><MessageSquare size={25} strokeWidth={1.7} /></span><div><h1>模型聊天</h1><p>和模型聊聊，也给自己一点放松。</p></div></div>
     <div className={h.actions}><Button variant="secondary" disabled={chat.sending} onClick={newChat}><Plus size={18} />新建对话</Button>
       <Button disabled={chat.sending} onClick={() => setConnectionOpen(true)}><PlugZap size={18} />{config.mode === 'live' ? '更换模型' : '接入模型'}</Button></div>
   </header>
-    <ChatAtmosphere />
     <div className={x.chatGrid}><ChatHistory selectedId={chat.active?.id} disabled={chat.sending} onSelect={selectHistory} />
       <section className={x.chatPanel}><header><span><span className={config.mode === 'live' && config.verified ? s.onlineDot : s.offlineDot} />{config.model.name || '自定义模型'}</span><span className={s.demoBadge}>{config.mode === 'live' ? config.verified ? '连接测试通过' : '已保存配置 · 未验证' : '演示模式'}</span></header>
         <MessageList session={chat.active} sending={chat.sending} onPrompt={setInput} />
@@ -49,6 +49,7 @@ export function ChatView() {
           <div><span>{config.mode === 'live' ? '直接调用你配置的模型接口' : '演示回复不代表实际训练效果'}</span>{chat.sending ? <Button type="button" variant="secondary" onClick={chat.stop}><Square size={13} />停止</Button>
             : <Button type="submit" disabled={!input.trim()}><Send size={14} />发送</Button>}</div></form>
       </section></div>
+    <FloatingAtmosphere open={atmosphereOpen} onOpenChange={setAtmosphereOpen} />
     {connectionOpen && <ChatConnection config={config} onApply={applyConnection} onClose={() => setConnectionOpen(false)} />}
-  </>;
+  </div>;
 }
