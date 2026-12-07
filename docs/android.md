@@ -20,6 +20,8 @@ gradle -p android_app assembleDebug lintDebug
 
 当前产物是默认调试签名的测试安装包，不是应用商店发行版。后续正式发布应使用独立、妥善保存的签名密钥，并维护versionCode升级。Android最低8.0（API26），target/compile为35。
 
+底部系统栏使用深绿背景兼容API26；局域网明文地址仅允许10/8、172.16/12、192.168/16的有效IPv4地址。
+
 ## 原生能力与限制
 
 - 系统文件选择器上传CSV，无需读取所有存储的权限。

@@ -20,11 +20,25 @@ final class ServerSettings {
         Uri uri = Uri.parse(value.trim());
         String host = uri.getHost();
         boolean https = "https".equals(uri.getScheme());
-        boolean local = host != null && (host.startsWith("192.168.") || host.startsWith("10.") || host.matches("172\\.(1[6-9]|2[0-9]|3[01])\\..+"));
+        boolean local = isPrivateAddress(host);
         if (host == null || uri.getUserInfo() != null || uri.getFragment() != null || uri.getQuery() != null || (!https && !("http".equals(uri.getScheme()) && local))) {
             throw new IllegalArgumentException("请填写 HTTPS 地址；同一 Wi-Fi 可使用电脑的局域网 HTTP 地址。不能填 127.0.0.1 或模型 API 地址。");
         }
         return uri;
+    }
+
+    private static boolean isPrivateAddress(String host) {
+        if (host == null || !host.matches("[0-9.]+")) return false;
+        String[] parts = host.split("\\.", -1);
+        if (parts.length != 4) return false;
+        int[] numbers = new int[4];
+        try {
+            for (int index = 0; index < 4; index++) {
+                numbers[index] = Integer.parseInt(parts[index]);
+                if (numbers[index] < 0 || numbers[index] > 255) return false;
+            }
+        } catch (NumberFormatException error) { return false; }
+        return numbers[0] == 10 || (numbers[0] == 192 && numbers[1] == 168) || (numbers[0] == 172 && numbers[1] >= 16 && numbers[1] <= 31);
     }
 
     static void show(Activity activity, Consumer<String> connected) {
