@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Activity, ArrowRight, BookOpen, CheckCircle2, ChevronRight, Info, TriangleAlert,
   Database, FileText, FlaskConical, HelpCircle, Layers3, LayoutDashboard, Menu, MessageSquare, Settings2, Sparkles } from 'lucide-react';
+import { Guide } from './usage-guide';
 import { GeneratorModal } from './generator-modal';
 import { LoadingState, Modal } from './ui';
 import { useWorkspace } from './workspace-provider';
@@ -53,17 +54,26 @@ function BrandMark() {
 }
 
 function Sidebar({ path, mobileOpen, onClose }: { path: string; mobileOpen: boolean; onClose: () => void }) {
-  const [smallScreen, setSmallScreen] = useState(false);
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 680px)');
-    const updateScreen = () => setSmallScreen(media.matches);
-    updateScreen();
-    media.addEventListener('change', updateScreen);
-    return () => media.removeEventListener('change', updateScreen);
-  }, []);
+    if (!mobileOpen) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const drawer = document.getElementById('workspace-navigation');
+    drawer?.querySelector('button')?.focus();
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab') return;
+      const controls = drawer?.querySelectorAll<HTMLElement>('a,button');
+      if (!controls?.length) return;
+      const first = controls[0], last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => { document.removeEventListener('keydown', closeOnEscape); previous?.focus(); };
+  }, [mobileOpen, onClose]);
   return <><button className={`${s.mobileScrim} ${mobileOpen ? s.scrimVisible : ''}`} aria-label="关闭导航" onClick={onClose} />
-    <aside data-region="sidebar" id="workspace-navigation" inert={smallScreen && !mobileOpen} className={`${s.sidebar} ${mobileOpen ? s.sidebarOpen : ''}`}>
-      <Link href="/" className={s.brand} onClick={onClose}><BrandMark /><span>序衡<span className={s.brandEnglish}>EvalStudio</span></span></Link>
+    <aside data-region="sidebar" id="workspace-navigation" inert={!mobileOpen} className={`${s.sidebar} ${mobileOpen ? s.sidebarOpen : ''}`}>
+      <button className={s.drawerClose} onClick={onClose} aria-label="收起导航">×</button><Link href="/" className={s.brand} onClick={onClose}><BrandMark /><span>序衡<span className={s.brandEnglish}>EvalStudio</span></span></Link>
       <nav aria-label="主导航" className={s.nav}>{NAV_ITEMS.map(item => {
         const active = getNavigationPath(path) === item.href;
         return <div key={item.href}><Link href={item.href} onClick={onClose} aria-current={active ? 'page' : undefined}
@@ -72,20 +82,6 @@ function Sidebar({ path, mobileOpen, onClose }: { path: string; mobileOpen: bool
       })}</nav>
       <div className={s.sidebarBottom}><div className={s.sidebarFooter}>数据保存在当前浏览器</div></div>
     </aside></>;
-}
-
-function Guide({ onClose }: { onClose: () => void }) {
-  const steps = [
-    ['生成数据', '填写主题和生成要求，得到独立的训练集与评测集。演示 JSONL 可用于查看格式。'],
-    ['在方舟训练', '将真实训练数据用于火山方舟微调，完成后准备模型服务地址和模型标识。'],
-    ['执行模型评测', '选择保留的评测集，运行模型回答、样本评分与报告整理流程。'],
-    ['查看并复盘', '从报告查看各维度表现与低分样本，改进训练数据后再次评测。'],
-  ];
-  return <Modal title="欢迎使用序衡" subtitle="从数据到报告，建立可重复的模型评测流程。" onClose={onClose}>
-    <div className={s.guideSteps}>{steps.map(([title, text], index) => <div key={title}><span>{index + 1}</span>
-      <section><h3>{title}</h3><p>{text}</p></section></div>)}</div>
-    <div className={s.infoBox}><HelpCircle size={17} /><span>数据生成与评测目前使用演示流程。模型体验页可填写 OpenAI 兼容地址，主动切换真实聊天；报告编写模型和飞书发布仅预留接入。</span></div>
-  </Modal>;
 }
 
 function Topbar({ path, onMenu, onGuide, mobileOpen }: {

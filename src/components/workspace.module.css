@@ -450,3 +450,14 @@
 @media(max-width:680px){.pageHeading{flex-direction:column;align-items:stretch;gap:18px}.pageHeading p{max-width:none;font-size:16px;line-height:1.8}.headingActions{align-self:flex-start;flex-wrap:wrap}.headingActions>.button{min-height:44px;padding:10px 16px;font-size:15px}.main{padding-bottom:24px}}
 
 .button[data-intent=training]{background:#a75c17;border-color:#a75c17;color:#fffaf0}.button[data-intent=evaluation]{background:#256c4d;border-color:#256c4d;color:#f7fff8}.button[data-intent]:hover:not(:disabled){filter:brightness(.92)}
+
+/* Navigation is an overlay drawer at every viewport size. */
+.app .sidebar{width:264px;max-width:85vw;transform:translateX(-105%);transition:transform .25s ease;padding-top:64px;z-index:50}
+.app .sidebarOpen{transform:translateX(0)}
+.app .mainShell{margin-left:0}
+.app .menuToggle{display:grid}
+.app .mobileScrim{display:block;position:fixed;inset:0;z-index:49;background:#30473b35;backdrop-filter:blur(3px);border:0;opacity:0;visibility:hidden;transition:opacity .2s}
+.app .scrimVisible{opacity:1;visibility:visible}
+.drawerClose{position:absolute;right:16px;top:16px;width:36px;height:36px;border:0;background:#e9eee2;border-radius:50%;font-size:26px;color:#49664f;cursor:pointer}
+.app .toast{left:50%}
+@media(prefers-reduced-motion:reduce){.app .sidebar,.app .mobileScrim{transition:none}}
