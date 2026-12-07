@@ -1,0 +1,24 @@
+.shell{--accent:#68558e;--accent-soft:#f0ebf8;background:#f5f4ef;min-height:100vh}
+.shell[data-tone=training],.shell[data-tone=automation]{--accent:#a85d16;--accent-soft:#fff0d8}
+.shell[data-tone=evaluation]{--accent:#236c4d;--accent-soft:#e6f3e9}
+.shell[data-tone=report]{--accent:#466384;--accent-soft:#eaf0f7}
+.shell[data-tone=settings]{--accent:#53655d;--accent-soft:#eaf0ea}
+.shell [data-region=sidebar]{background:#18322d;border-color:#28483e}
+.shell [data-region=sidebar]>a{color:#f7f2e5}
+.shell [data-region=sidebar]>a span{color:inherit}
+.shell [data-region=sidebar] nav a{color:#c5d5cb;font-size:16px}
+.shell [data-region=sidebar] nav a:hover{background:#25463b;color:#fff}
+.shell [data-region=sidebar] nav a[aria-current=page]{background:#355442;color:#ffe1a1}
+.shell [data-region=sidebar] nav a[href='/results/datasets']{color:#eec782}
+.shell [data-region=sidebar] nav a[href='/results/evaluation']{color:#99d2ae}
+.shell [data-region=sidebar] nav a[href='/reports']{color:#b2c8e1}
+.shell [data-region=sidebar] nav a[href='/results/datasets'][aria-current=page]{background:#604a2b;color:#ffe0a0}
+.shell [data-region=sidebar] nav a[href='/results/evaluation'][aria-current=page]{background:#2b5843;color:#ccf2d4}
+.shell [data-region=sidebar] nav a[href='/reports'][aria-current=page]{background:#344c60;color:#e0edff}
+.shell [data-region=sidebar]>div:last-child>div{color:#b3c5b8;border-color:#345047;line-height:1.7}
+.shell [data-region=topbar]{background:#faf8f2;border-bottom-color:#e1e1d5}
+.shell [data-region=content]{padding-top:32px;padding-bottom:30px}
+.shell [data-region=content] h1{color:#27392e}
+.shell [data-region=content] details>summary{color:#354f40}
+.shell [data-region=content] input:focus,.shell [data-region=content] textarea:focus,.shell [data-region=content] select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.shell [data-region=content] select{background-color:#fcfcf8}

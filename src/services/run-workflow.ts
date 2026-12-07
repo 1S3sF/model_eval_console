@@ -1,0 +1,80 @@
+import { validateDatasetConfig } from '../core/datasets.ts';
+import type { Dataset, ModelConnection, ReportSettings, RunRequest, WorkbenchGateway, WorkflowEvent } from '../types/workbench.ts';
+import { DEFAULT_REPORT_SETTINGS } from '../core/report-document.ts';
+import { hasValidSampleTags } from '../core/sample-tags.ts';
+import { validateDifyTraining } from '../core/dify-training.ts';
+
+interface EvaluationOptions {
+  gateway: WorkbenchGateway;
+  runId: string;
+  dataset: Dataset;
+  model: ModelConnection;
+  onEvent: (event: WorkflowEvent) => void;
+  reportSettings?: ReportSettings;
+}
+
+async function evaluateDataset(options: EvaluationOptions): Promise<void> {
+  const { gateway, dataset, model, onEvent } = options;
+  if (!dataset.evaluationSamples.length) throw new Error('所选数据集没有可用的评测样本。');
+  if (!dataset.isDemo) throw new Error('真实样本不能进入演示评分流程；生成评测集后，仍需接通真实模型推理和评分服务。');
+  if (!model.name.trim()) throw new Error('请先填写模型名称。');
+  onEvent({ type: 'stage', stage: 'infer', total: dataset.evaluationSamples.length });
+  const predictions = await gateway.inferSamples({ dataset, model,
+    onProgress: completed => onEvent({ type: 'progress', completed }) });
+  onEvent({ type: 'stage', stage: 'score', total: 1 });
+  const results = await gateway.scoreSamples({ dataset, predictions });
+  if (results.some(result => !hasValidSampleTags(result) || result.manualTags !== undefined)) throw new Error('评分接口标签格式无效；自动评分仅可返回 autoTags，不能覆盖人工标签。');
+  if (results.length !== dataset.evaluationSamples.length
+    || new Set(results.map(result => result.id)).size !== dataset.evaluationSamples.length
+    || results.some(result => !dataset.evaluationSamples.some(sample => sample.id === result.id))) {
+    throw new Error('评分结果与评测集不一致，已停止报告生成。');
+  }
+  onEvent({ type: 'stage', stage: 'report', total: 1 });
+  const report = await gateway.writeReport({ runId: options.runId, dataset, model, results });
+  const settings = options.reportSettings ?? DEFAULT_REPORT_SETTINGS;
+  onEvent({ type: 'report', report: { ...report, document: { sections: structuredClone(settings.sections),
+    writer: { ...settings.writer }, generatedAt: new Date().toISOString(), mode: 'demo' } } });
+  onEvent({ type: 'progress', completed: 1 });
+}
+
+export async function executeWorkflow(options: {
+  gateway: WorkbenchGateway; runId: string; request: RunRequest; onEvent: (event: WorkflowEvent) => void; reportSettings?: ReportSettings;
+}): Promise<void> {
+  const { request, gateway, onEvent } = options;
+  if (request.kind === 'batch') {
+    await generateBatch(options);
+    return;
+  }
+  if (request.kind === 'evaluate') {
+    await evaluateDataset({ ...options, dataset: request.dataset, model: request.model });
+    return;
+  }
+  const error = validateDatasetConfig(request.config);
+  if (error) throw new Error(error);
+  onEvent({ type: 'stage', stage: 'generate', total: 1 });
+  const dataset = await gateway.generateDataset(request.config);
+  onEvent({ type: 'dataset', dataset: { ...dataset, generation: { mode: 'single' } } });
+  onEvent({ type: 'progress', completed: 1 });
+  if (request.kind === 'pipeline') {
+    await evaluateDataset({ ...options, dataset, model: request.model });
+  }
+}
+
+async function generateBatch(options: {
+  gateway: WorkbenchGateway; runId: string; request: RunRequest; onEvent: (event: WorkflowEvent) => void;
+}): Promise<void> {
+  const { request, gateway, onEvent } = options;
+  if (request.kind !== 'batch') throw new Error('批量任务类型不匹配。');
+  if (!request.configs.length || request.configs.length > 50) throw new Error('每批需要 1–50 组生成配置。');
+  for (const [index, config] of request.configs.entries()) {
+    const error = request.source === 'dify' ? validateDifyTraining(config) : validateDatasetConfig(config);
+    if (error) throw new Error(`第 ${index + 1} 行：${error}`);
+  }
+  onEvent({ type: 'stage', stage: 'generate', total: request.configs.length });
+  for (const [index, config] of request.configs.entries()) {
+    const dataset = await gateway.generateDataset(config);
+    onEvent({ type: 'dataset', dataset: { ...dataset,
+      generation: { mode: 'batch', batchId: options.runId, filename: request.filename, row: index + 1 } } });
+    onEvent({ type: 'progress', completed: index + 1 });
+  }
+}
