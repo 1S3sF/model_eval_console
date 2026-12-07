@@ -10,6 +10,8 @@ APK是本工具的Android客户端，提供离线欢迎页、可更换的工作�
 
 GitHub Actions自动运行网页测试、类型检查和生产构建，同时使用Java17、Gradle8.9、AGP8.7.3、Android35构建APK。Actions产物 `evalstudio-android-apk` 包含APK和SHA256。所有Action固定至提交哈希，不在CI注入模型或Dify密钥。
 
+构建显式使用 [setup-android](https://github.com/android-actions/setup-android)（MIT）安装固定的11076708版SDK命令行工具，不依赖执行器预装sdkmanager；它会按构建需要接受Android SDK许可并安装平台组件。
+
 本地已安装Java17和Android SDK时：
 
 ```text
