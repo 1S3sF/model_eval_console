@@ -43,6 +43,8 @@
 - 网页42项测试、类型检查、生产构建通过。Android另增加原生欢迎页、服务地址、上传文件选择器及系统文本保存通道，真机行为尚未验证。
 - GitHub公开源码排除.env、本机Dify配置、.qa、生成数据、构建缓存及签名文件；发布前扫描暂存源码，确认不含本机密钥。
 
+Android交付结果：GitHub Actions运行47854237948的web与android任务均通过，完成42项网页测试、生产构建、assembleDebug、lintDebug、apksigner和aapt包信息检查。本地下载APK后再次核对SHA256一致，确认包含AndroidManifest、classes.dex和欢迎页。APK为19,515字节，SHA256为 `39231655c61dde8b5bb1b95ed53b24ba1a5de016fd5bae17327b185f69473fc6`。已作为v1.0.0测试版发布至GitHub Releases，源码仓库为公开可见。没有Android真机，未声称真机文件选择或导出已验证；APK连接的是用户后续配置的工作台后端。
+
 ### 评测集动态Dify接入（2026-12-07）
 
 - 训练/评测独立读取和保存连接，未配置评测应用时明确报错，不借用训练密钥；用途纳入schema版本，阻止跨用途表单和CSV。

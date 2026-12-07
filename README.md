@@ -4,6 +4,8 @@
 
 Android客户端构建与使用见 [docs/android.md](docs/android.md)。APK提供服务地址设置和欢迎页，连接可访问的工作台后使用完整功能；源码公开并不代表后端已经上线。仓库不包含本机密钥、生成数据或服务端配置文件。
 
+[下载 Android 测试安装包](https://github.com/1S3sF/model_eval_console/releases/download/v1.0.0/EvalStudio-1.0.0.apk) · [版本说明与校验文件](https://github.com/1S3sF/model_eval_console/releases/tag/v1.0.0)
+
 本机运行的模型数据与评测工作台。中文浅色控制台，支持数据集生成演示、独立模型评测演示、一键全流程和网页评测报告。
 
 ## 已接通：Dify训练集生成
