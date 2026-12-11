@@ -89,7 +89,8 @@ function isRequest(value: unknown): value is RunRequest {
   if (value.kind === 'generate') return isConfig(value.config) && (value.source === undefined || value.source === 'dify');
   if (value.kind === 'batch') return isArrayOf(value.configs, isConfig) && value.configs.length > 0
     && value.configs.length <= 50 && typeof value.filename === 'string' && (value.source === undefined || value.source === 'dify');
-  if (value.kind === 'pipeline') return isConfig(value.config) && isModel(value.model);
+  if (value.kind === 'pipeline') return isConfig(value.config) && isModel(value.model)
+    && (value.source === undefined || (value.source === 'dify' && isConfig(value.evaluationConfig) && isValidScore(value.passThreshold)));
   return value.kind === 'evaluate' && isDataset(value.dataset) && isModel(value.model)
     && (value.passThreshold === undefined || isValidScore(value.passThreshold));
 }

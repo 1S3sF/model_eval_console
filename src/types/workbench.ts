@@ -134,7 +134,9 @@ export type RunRequest =
   | { kind: 'generate'; config: DatasetConfig; source?: 'dify' }
   | { kind: 'batch'; configs: DatasetConfig[]; filename: string; source?: 'dify' }
   | { kind: 'evaluate'; dataset: Dataset; model: ModelConnection; passThreshold?: number }
-  | { kind: 'pipeline'; config: DatasetConfig; model: ModelConnection };
+  | { kind: 'pipeline'; config: DatasetConfig; model: ModelConnection }
+  /** 真实全流程：config 为训练集生成配置，evaluationConfig 为评测集生成配置。 */
+  | { kind: 'pipeline'; source: 'dify'; config: DatasetConfig; evaluationConfig: DatasetConfig; model: ModelConnection; passThreshold: number };
 
 export interface StageRecord {
   name: StageName;

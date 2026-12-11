@@ -10,7 +10,7 @@ import { executeWorkflow } from '@/services/run-workflow';
 import type { ReportSettings, RunRequest, WorkbenchGateway } from '@/types/workbench';
 
 function selectGateway(request: RunRequest, trainingQuestions: string[]): WorkbenchGateway {
-  if (request.kind === 'evaluate' && !request.dataset.isDemo) return createLiveEvaluationGateway(trainingQuestions);
+  if ((request.kind === 'evaluate' && !request.dataset.isDemo) || (request.kind === 'pipeline' && 'source' in request)) return createLiveEvaluationGateway(trainingQuestions);
   return 'source' in request && request.source === 'dify' ? createTrainingGateway(trainingQuestions) : createDemoGateway();
 }
 

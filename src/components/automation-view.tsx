@@ -1,6 +1,5 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import { useWorkspace } from './workspace-provider';
 import { Button, PageHeading } from './ui';
@@ -9,20 +8,16 @@ import { DifyEvaluationLauncher } from './dify-evaluation-launcher';
 import s from './simple.module.css';
 
 export function AutomationView() {
-  const { state, openGenerator, startRun, busy } = useWorkspace();
-  const [datasetId, setDatasetId] = useState('');
-  const choices = [...state.evaluationSets, ...state.datasets].filter(dataset=>dataset.isDemo&&dataset.evaluationSamples.length>0);
-  const dataset = choices.find(item => item.id === datasetId) ?? choices[0];
+  const { state, openGenerator, busy } = useWorkspace();
   const latest = state.runs.find(run=>!run.id.startsWith('demo-'));
   return <><PageHeading title="自动生成" description="从业务数据到评测报告，在这里一次完成。" />
-    <div className={s.notice}>训练集和评测集可分别接入Dify生成；真实评测请在评测中心发起，一键全流程仍为演示。<Link href="/settings">查看接入状态 →</Link></div>
+    <div className={s.notice}>一键全流程会真实调用两个 Dify 应用和三个模型，运行前请在接入设置完成配置。<Link href="/settings">查看接入状态 →</Link></div>
     <section className={s.hero}><span className={s.kicker}>从数据到报告</span><h2>一次设置，自动完成。</h2><p>填写主题和生成要求，得到数据集、评测集与评测报告。</p>
       <ol className={s.steps}>{['生成数据集', '生成评测集', '模型回答与评分', '生成评测报告'].map((step,index)=><li key={step}><span>{index+1}</span>{step}</li>)}</ol>
-      <div className={s.actions}><Button intent="training" disabled={busy} onClick={()=>openGenerator('generate')}>生成训练数据集（Dify）<ArrowRight size={18} /></Button><DifyEvaluationLauncher/><Button variant="secondary" disabled={busy} onClick={()=>openGenerator('pipeline')}><Play size={18} />{busy?'任务运行中':'一键运行全流程（演示）'}</Button></div><p className={s.note}>训练集和评测集分别生成、分别保存。模型训练在火山方舟完成。</p>
+      <div className={s.actions}><Button intent="training" disabled={busy} onClick={()=>openGenerator('generate')}>生成训练数据集（Dify）<ArrowRight size={18} /></Button><DifyEvaluationLauncher/><Button variant="secondary" disabled={busy} onClick={()=>openGenerator('pipeline')}><Play size={18} />{busy?'任务运行中':'一键运行全流程'}</Button></div><p className={s.note}>训练集和评测集分别生成、分别保存。模型训练在火山方舟完成。</p>
     </section>
     <details className={s.extra}><summary>只需要其中一步？</summary><div className={s.actions}><Button variant="secondary" disabled={busy} onClick={()=>openGenerator('generate')}>只生成数据集（单次 / 批量）</Button><Link href="/evaluation_sets">单独生成评测集 →</Link></div>
-      <div className={s.existing}><label>使用已有评测集<select aria-label="选择已有评测集" value={dataset?.id??''} onChange={event=>setDatasetId(event.target.value)}>{choices.map(item=><option key={item.id} value={item.id}>{item.config.topic}</option>)}</select></label>
-        <Button variant="secondary" disabled={busy||!dataset} onClick={()=>{if(dataset)void startRun({kind:'evaluate',dataset,model:{...state.settings.model}});}}>评测并生成报告</Button></div></details>
+      <div className={s.existing}><Link href="/evaluations">用已有评测集评测并生成报告 →</Link></div></details>
     {latest && <section className={s.latest}><h2>最近一次运行</h2><RunProgress run={latest} /></section>}
   </>;
 }

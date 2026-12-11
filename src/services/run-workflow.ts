@@ -3,7 +3,7 @@ import type { Dataset, ModelConnection, ReportSettings, RunRequest, WorkbenchGat
 import { PASS_THRESHOLD, validatePassThreshold } from '../core/evaluation.ts';
 import { DEFAULT_REPORT_SETTINGS } from '../core/report-document.ts';
 import { hasValidSampleTags } from '../core/sample-tags.ts';
-import { validateDifyTraining } from '../core/dify-training.ts';
+import { assertEvaluationDisjoint, validateDifyTraining } from '../core/dify-training.ts';
 
 interface EvaluationOptions {
   gateway: WorkbenchGateway;
@@ -48,6 +48,10 @@ export async function executeWorkflow(options: {
     await generateBatch(options);
     return;
   }
+  if (request.kind === 'pipeline' && 'source' in request) {
+    await runLivePipeline({ ...options, request });
+    return;
+  }
   if (request.kind === 'evaluate') {
     await evaluateDataset({ ...options, dataset: request.dataset, model: request.model, passThreshold: request.passThreshold });
     return;
@@ -61,6 +65,26 @@ export async function executeWorkflow(options: {
   if (request.kind === 'pipeline') {
     await evaluateDataset({ ...options, dataset, model: request.model });
   }
+}
+
+type LivePipelineRequest = Extract<RunRequest, { kind: 'pipeline'; source: 'dify' }>;
+
+/** 真实全流程：训练 Dify → 评测 Dify → 与本次训练题去重 → 推理、评分、报告。 */
+async function runLivePipeline(options: {
+  gateway: WorkbenchGateway; runId: string; request: LivePipelineRequest; onEvent: (event: WorkflowEvent) => void; reportSettings?: ReportSettings;
+}): Promise<void> {
+  const { request, gateway, onEvent } = options;
+  const error = validateDifyTraining(request.config) ?? validateDifyTraining(request.evaluationConfig);
+  if (error) throw new Error(error);
+  onEvent({ type: 'stage', stage: 'generate', total: 2 });
+  const training = await gateway.generateDataset(request.config);
+  onEvent({ type: 'dataset', dataset: { ...training, generation: { mode: 'single' } } });
+  onEvent({ type: 'progress', completed: 1 });
+  const evaluation = await gateway.generateDataset(request.evaluationConfig);
+  assertEvaluationDisjoint(evaluation.evaluationSamples.map(sample => sample.question), training.trainingSamples.map(sample => sample.question));
+  onEvent({ type: 'dataset', dataset: { ...evaluation, generation: { mode: 'single' } } });
+  onEvent({ type: 'progress', completed: 2 });
+  await evaluateDataset({ ...options, dataset: evaluation, model: request.model, passThreshold: request.passThreshold });
 }
 
 async function generateBatch(options: {

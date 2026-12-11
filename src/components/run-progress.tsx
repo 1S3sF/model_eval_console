@@ -36,7 +36,7 @@ export function RunProgress({ run }: { run: WorkflowRun }) {
       : run.status === 'succeeded' ? '流程已完成，所有产物已保存到当前工作空间。' : run.error}</span><b>{getRunProgress(run)}%</b></div>
     <div className={s.progressBar} role="progressbar" aria-valuenow={getRunProgress(run)} aria-valuemin={0} aria-valuemax={100} aria-label="任务完成进度">
       <span style={{ width: `${getRunProgress(run)}%` }} /></div>
-    <div className={s.runFooter}><span><span className={s.statusDot} />{run.title} · {run.isDemo?'演示任务':'Dify真实生成'}</span>
+    <div className={s.runFooter}><span><span className={s.statusDot} />{run.title} · {run.isDemo?'演示任务':'真实任务'}</span>
       {run.reportId && <Link href={`/reports/${run.reportId}`} className={s.textLink}>查看评测报告<ChevronRight size={14} /></Link>}
       {isGenerationRun(run.kind) && run.status === 'succeeded' && <Link href={getRunDataPurpose(run.request)==='evaluation'?'/results/evaluation':'/results/datasets'} className={s.textLink}>{getRunDataPurpose(run.request)==='evaluation'?'查看评测集':'查看数据集'}<ChevronRight size={14} /></Link>}
       {failed && <Button variant="secondary" disabled={busy} onClick={() => void startRun(run.request)}><RotateCcw size={14} />重新运行</Button>}</div>
