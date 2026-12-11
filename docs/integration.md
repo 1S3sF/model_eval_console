@@ -8,7 +8,21 @@
 
 生成请求仍复用 `/api/training` 的分批HTTP合同，使用 `config.purpose='evaluation'`、`trainRatio=0` 和动态inputs。服务端按用途选择凭据和schema；评测提示词要求reference_answer，解析同时兼容answer。产物trainingSamples为空、evaluationSamples非空、evaluationSource.kind='dify'；reducer仅写入evaluationSets。导出字段为id、question、reference_answer、category、is_demo=false。历史训练记录及演示评测记录兼容。
 
-客户端网关完整生成并去重后，与运行开始时工作空间训练问题做标准化精确匹配，重复则不保存评测产物。真实产物仍不能进入演示评分管线。没有新增后台持久任务、真实推理/评分、语义去重或飞书发布。
+客户端网关完整生成并去重后，与运行开始时工作空间训练问题做标准化精确匹配，重复则不保存评测产物。真实产物不能进入演示评分管线（演示网关会拒绝 `isDemo=false` 的数据集）。没有后台持久任务、语义去重或飞书发布。
+
+### 真实评测链路（2026-12-11）
+
+三个模型连接按用途独立保存：`target` 被测模型（方舟部署端点）、`judge` 裁判模型、`writer` 报告撰写模型，均为 OpenAI 兼容 Chat Completions。
+
+- `GET /api/model_config?purpose=target|judge|writer`：返回 `{name, baseUrl, modelId, configured}`，不含密钥。
+- `POST /api/model_config?purpose=…`：body `{name, baseUrl, modelId, apiKey}`。服务端先实际调用一次模型，成功后才写入 `.model-<purpose>.local.json`（Git 忽略）。`apiKey` 为空且地址不变时沿用已保存的密钥。
+- `POST /api/evaluation`，按 `stage` 区分：
+  - `{stage:'infer', question}` → 被测模型，消息只有用户问题，不注入系统提示词 → `{answer}`。
+  - `{stage:'score', question, referenceAnswer, answer}` → 裁判模型，要求只返回 JSON → `{scores:{accuracy,completeness,relevance}, feedback, autoTags}`。分数必须为 0–100，格式不符直接报错，不自动重试。
+  - `{stage:'report', facts, sections}` → 报告模型 → `{conclusion, recommendations, customContent, writer}`。`facts` 只含汇总指标、标签分布和最多 20 条未通过样本摘要；`sections` 为启用的自定义章节，模型必须为每个章节返回正文。
+- 前端按评测集选择网关：`isDemo=false` 走 `createLiveEvaluationGateway`，推理和打分各以 3 个并发逐条请求，失败即整体中止、不生成报告。
+- 通过线随评测请求提交（默认 80），保存在 `EvaluationReport.passThreshold`。历史报告不受之后改动影响；低于通过线的样本在网页、MD 和 Excel 中标红或标为未通过。
+- Excel 评分表（`write-excel-file` / `read-excel-file`）：前 12 列为评测事实与当前分数，后 6 列「人工准确性 / 人工完整性 / 人工相关性 / 人工综合得分 / 人工评语 / 人工标签」留给外部平台。导回时只读这 6 列，按样本 ID 匹配：填了人工综合得分则记为 `externalScore`，优先于三维平均；三个维度必须一起填，只填部分会报错；全空的行保留原分数。导入后指标按报告通过线重算，结论需点「按配置生成报告」重新撰写。
 
 ### 动态Dify字段合同
 
@@ -53,7 +67,7 @@
 
 - `RunRequest.kind='batch'`：包含 `configs[]` 与 `filename`，最多50组；每组产物带 `generation.mode/batchId/filename/row`，任务事件按组更新。
 - `WorkspaceState.evaluationSets`：使用统一样本集合类型保存纯评测数据，`trainRatio=0`、训练样本为空。`evaluationSource` 记录 knowledge/benchmark/rewrite、来源名称/ID、要求和可选来源数据集ID。真实知识库/基准/改写通过独立 Dify 工具适配，不能把登记的名称当作已读取内容。
-- `WorkspaceState.reportSettings`：章节列表、独立编写模型与飞书目标；报告的 `document` 保存生成时的章节与模型配置快照。Markdown与网页共用章节选择和顺序。自定义章节暂为演示占位，未来由报告编写模型输出正文，不开放正文编辑器。
+- `WorkspaceState.reportSettings`：章节列表与飞书目标（`writer` 字段仅用于演示报告的显示）。真实报告的 `document.mode='live'`，`writer` 为撰写时的服务端模型公开信息，`customContent` 保存自定义章节正文。Markdown 与网页共用章节选择和顺序，不开放正文编辑器。
 - 飞书窗口仅保存目标链接，无授权、API发布或写入。真实接入需明确发布权限、目标类型与文档写入映射。
 
 ## 调用路径
@@ -61,7 +75,7 @@
 ```text
 网页 → 本站后端 → Dify 数据生成工作流
 网页 → 本站后端 → 火山方舟已部署模型（直接调用）
-网页 → 本站后端 → Dify 样本评分 / 报告整理工作流
+网页 → 本站后端 → 裁判模型（样本评分）/ 报告撰写模型（直接调用）
 ```
 
 火山方舟训练不在该编排中。Dify 也不代理本方案的模型推理调用。
@@ -88,8 +102,8 @@
 |---|---|---|
 | `generateDataset` | `DatasetConfig`：主题、要求、数量、训练比例 | 训练样本与独立评测样本组成的 `Dataset` |
 | `inferSamples` | 选定数据集、模型配置、进度回调 | 按 `sampleId` 关联的 `Prediction[]`；每批更新已完成数量 |
-| `scoreSamples` | 数据集及模型回答 | 与评测集逐条对应的 `ScoredSample[]`，包含三个维度评分与说明 |
-| `writeReport` | 任务 ID、数据集、模型配置、完整评分结果 | 带数据来源、模型快照、指标、结论及建议的 `EvaluationReport` |
+| `scoreSamples` | 数据集、模型回答、进度回调 | 与评测集逐条对应的 `ScoredSample[]`，包含三个维度评分、说明和 `scoreSource` |
+| `writeReport` | 任务 ID、数据集、模型配置、完整评分结果、通过线、报告设置 | 带数据来源、模型快照、指标、结论、建议及 `document` 的 `EvaluationReport` |
 
 `executeWorkflow` 对外发出 `stage`、`progress`、`dataset`、`report` 事件。生成数据后立即保存产物；模型推理或评分失败时不调用下游报告。评分返回集合与评测集不匹配时中止。
 
@@ -101,7 +115,7 @@
 4. **增加持久任务和产物存储**：当前前端定时器与 localStorage 不能支持关页后持续运行或多人协作。真实长任务应保存在服务端并返回任务 ID，网页订阅/查询进度；数据库和部署方案届时根据运行环境确定。
 5. **切换模式与验证**：用固定小规模真实数据验证生成、无交叉划分、样本 ID 对齐、API 失败、限流、部分结果、重连与报告追溯，再显式新增真实模式。真实产物使用独立类型/标识，不能沿用当前 `isDemo: true`。
 
-本版不包含以上真实接入实现，也不承诺自动重试、后台续跑或跨浏览器同步。
+第 2、3、5 步的模型推理、裁判评分和报告撰写已按「真实评测链路」实现；一键全流程、服务端持久任务、自动重试、后台续跑和跨浏览器同步仍未实现。
 
 ## Dify 官方参考
 

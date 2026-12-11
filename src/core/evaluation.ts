@@ -1,4 +1,4 @@
-import type { DimensionScores, ReportMetrics, ScoredSample } from '../types/workbench.ts';
+import type { DimensionScores, EvaluationReport, ReportMetrics, ScoredSample } from '../types/workbench.ts';
 
 export const PASS_THRESHOLD = 80;
 export const SCORE_MAX = 100;
@@ -12,18 +12,35 @@ export function roundScore(score: number): number {
   return Math.round(score * 10) / 10;
 }
 
+export function isValidScore(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= SCORE_MAX;
+}
+
+export function validatePassThreshold(threshold: number): string | undefined {
+  if (!isValidScore(threshold)) return `通过线需要是 0–${SCORE_MAX} 之间的分数。`;
+}
+
 export function getSampleScore(scores: DimensionScores): number {
   return roundScore((scores.accuracy + scores.completeness + scores.relevance) / DIMENSIONS.length);
 }
 
-export function summarizeResults(results: ScoredSample[]): ReportMetrics {
+/** 外部平台给出的综合分优先，否则取三维平均。 */
+export function getResultScore(sample: ScoredSample): number {
+  return sample.externalScore ?? getSampleScore(sample.scores);
+}
+
+export function getReportThreshold(report: Pick<EvaluationReport, 'passThreshold'>): number {
+  return report.passThreshold ?? PASS_THRESHOLD;
+}
+
+export function summarizeResults(results: ScoredSample[], threshold = PASS_THRESHOLD): ReportMetrics {
   if (!results.length) throw new Error('评测结果为空，无法生成报告。');
   const average = (key: keyof DimensionScores) => roundScore(
     results.reduce((sum, result) => sum + result.scores[key], 0) / results.length);
-  const passedCount = results.filter(result => getSampleScore(result.scores) >= PASS_THRESHOLD).length;
+  const passedCount = results.filter(result => getResultScore(result) >= threshold).length;
   return {
     accuracy: average('accuracy'), completeness: average('completeness'), relevance: average('relevance'),
-    overall: roundScore(results.reduce((sum, result) => sum + getSampleScore(result.scores), 0) / results.length),
+    overall: roundScore(results.reduce((sum, result) => sum + getResultScore(result), 0) / results.length),
     passedCount, passRate: roundScore(passedCount / results.length * SCORE_MAX), sampleCount: results.length,
   };
 }

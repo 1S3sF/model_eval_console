@@ -4,7 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, ClipboardCheck, Download, Eye, FileText, Info, Link2, Search, Settings2, Sparkles, Target } from 'lucide-react';
-import { PASS_THRESHOLD } from '@/core/evaluation';
+import { getReportThreshold } from '@/core/evaluation';
+import { composeLiveReport } from '@/adapters/live-evaluation-gateway';
+import { ScoreSheetActions } from './score-sheet-actions';
 import type { EvaluationReport } from '@/types/workbench';
 import { formatDate, formatFullDate } from '@/utils/format';
 import { DimensionBars } from './dimension-bars';
@@ -29,8 +31,8 @@ function ScoreRing({ score }: { score: number }) {
 }
 
 function ReportHeader({ report }: { report: EvaluationReport }) {
-  return <div className={s.reportDocumentHeader}><div className={s.reportEyebrow}><span><FileText size={14} />EVALUATION REPORT</span><DemoBadge /></div>
-    <h2>{report.topic}<br /><span>模型评测报告</span></h2><p>只读浏览稿 · {report.document ? `编写模型配置：${report.document.writer.name}（演示编写）` : '默认报告模板'}。</p>
+  return <div className={s.reportDocumentHeader}><div className={s.reportEyebrow}><span><FileText size={14} />EVALUATION REPORT</span>{report.isDemo && <DemoBadge />}</div>
+    <h2>{report.topic}<br /><span>模型评测报告</span></h2><p>只读浏览稿 · {!report.document ? '默认报告模板' : report.document.mode === 'live' ? `撰写模型：${report.document.writer.name}` : `编写模型配置：${report.document.writer.name}（演示编写）`}。</p>
   </div>;
 }
 
@@ -48,7 +50,7 @@ function ReportRecommendations({ report }: { report: EvaluationReport }) {
   return <>
     <div className={s.recommendations}>{report.recommendations.map((recommendation, index) => <div key={recommendation}>
       <span>{String(index + 1).padStart(2, '0')}</span><p>{recommendation}</p></div>)}</div>
-    <div className={s.scoringMethod}><Info size={14} /><p>评分方法：准确性、完整性、相关性等权平均，单维度满分 100；综合得分 ≥ {PASS_THRESHOLD} 分为通过。当前评分来自固定演示规则。</p></div>
+    <div className={s.scoringMethod}><Info size={14} /><p>评分方法：准确性、完整性、相关性等权平均，单维度满分 100；综合得分 ≥ {getReportThreshold(report)} 分为通过。{report.isDemo ? '当前评分来自固定演示规则。' : '分数由裁判模型给出；导入外部评分的样本以人工分数为准。'}</p></div>
   </>;
 }
 
@@ -60,12 +62,14 @@ function ReportDocument({ report }: { report: EvaluationReport }) {
         <div><span>评测集与来源</span><strong>{report.topic} · {report.evaluationSource?.reference ?? '独立留出'}</strong></div><div><span>报告编号</span><strong>RPT-{report.id.slice(0, 8).toUpperCase()}</strong></div></div>}
       {section.kind === 'summary' && <ReportSummary report={report} />}
       {section.kind === 'recommendations' && <ReportRecommendations report={report} />}
-      {section.kind === 'samples' && <SampleTable key={report.id} samples={report.results} scored />}
+      {section.kind === 'samples' && <SampleTable key={report.id} samples={report.results} scoring={{ threshold: getReportThreshold(report), demo: report.isDemo }} />}
       {section.kind === 'custom' && <p className={x.customSection}>{getSectionMarkdown(report, section)}</p>}
     </section>)}
     <details className={s.reportSection}><summary>查看或修改样本标签</summary><SampleTagReview key={report.id} report={report} /></details>
-    <footer className={s.reportDocumentFooter}><span><CheckCircle2 size={14} />评测结果可追溯</span><span>序衡 EvalStudio · 演示报告</span></footer></article>;
+    <footer className={s.reportDocumentFooter}><span><CheckCircle2 size={14} />评测结果可追溯</span><span>序衡 EvalStudio{report.isDemo ? ' · 演示报告' : ''}</span></footer></article>;
 }
+
+const DEMO_WRITING_DELAY_MS = 750;
 
 function ReportToolbar({ report }: { report: EvaluationReport }) {
   const { state, replaceReport, notify } = useWorkspace();
@@ -75,14 +79,22 @@ function ReportToolbar({ report }: { report: EvaluationReport }) {
     if (writing) return;
     setWriting(true);
     const snapshot = structuredClone(state.reportSettings);
-    await new Promise<void>(resolve => setTimeout(resolve, 750));
-    replaceReport({ ...report, document: { sections: snapshot.sections, writer: snapshot.writer,
-      generatedAt: new Date().toISOString(), mode: 'demo' } });
-    setWriting(false); notify('已按配置结构生成只读浏览稿。当前为演示编写。', 'success');
+    try {
+      if (report.isDemo) {
+        await new Promise<void>(resolve => setTimeout(resolve, DEMO_WRITING_DELAY_MS));
+        replaceReport({ ...report, document: { sections: snapshot.sections, writer: snapshot.writer, generatedAt: new Date().toISOString(), mode: 'demo' } });
+        notify('已按配置结构生成只读浏览稿。当前为演示编写。', 'success');
+      } else {
+        replaceReport(await composeLiveReport(report, snapshot));
+        notify('报告模型已按当前分数和章节结构重新撰写。', 'success');
+      }
+    } catch (cause) { notify(cause instanceof Error ? cause.message : '报告撰写失败。', 'error'); }
+    finally { setWriting(false); }
   }
   return <><div className={`${s.panel} ${x.reportToolbar}`}><span><Eye size={15} />报告浏览窗口 <small>无正文编辑模式</small></span><div>
     <Button variant="secondary" disabled={writing} onClick={() => setModal('structure')}><Settings2 size={14} />自定义报告内容</Button>
     <Button disabled={writing} onClick={() => void writeDocument()}><Sparkles size={14} />{writing ? '正在编写…' : '按配置生成报告'}</Button>
+    <ScoreSheetActions report={report} disabled={writing} />
     <Button variant="secondary" disabled={writing} onClick={() => setModal('feishu')}><Link2 size={14} />飞书接入（预留）</Button>
     <Button variant="secondary" disabled={writing} onClick={() => downloadText({ content: serializeReportMarkdown(report), filename: `${report.topic}_评测报告.md`, contentType: 'text/markdown;charset=utf-8' })}><Download size={14} />导出 MD</Button>
     </div></div>

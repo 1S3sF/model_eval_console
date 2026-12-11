@@ -2,6 +2,7 @@ import type { Dataset, DatasetConfig, QuestionSample } from '../types/workbench.
 import { validateDatasetConfig } from './datasets.ts';
 import { isRecord } from '../utils/guards.ts';
 import { isDifyFormConfig } from './dify-fields.ts';
+import { parseJsonText } from '../utils/json-text.ts';
 
 export const DIFY_SCENARIOS = ['校园', '职场', '生活'];
 export const DIFY_CHUNK_SIZE = 10;
@@ -25,9 +26,8 @@ export function buildDifyRole(options: {config: DatasetConfig; count: number; of
 }
 
 export function parseDifySamples(answer: string, expectedCount: number,purpose:'training'|'evaluation'='training'): QuestionSample[] {
-  const json = answer.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   let parsed: unknown;
-  try { parsed = JSON.parse(json); } catch { throw new Error('Dify未返回完整JSON问答数组，已停止保存；请调整生成要求或减少条数。'); }
+  try { parsed = parseJsonText(answer); } catch { throw new Error('Dify未返回完整JSON问答数组，已停止保存；请调整生成要求或减少条数。'); }
   if (!Array.isArray(parsed) || parsed.length !== expectedCount) throw new Error(`Dify返回条数与本批要求的${expectedCount}条不一致，已停止保存。`);
   const samples = parsed.map((item, index) => {
     if(purpose==='evaluation'&&isRecord(item))item={...item,answer:item.reference_answer??item.answer};

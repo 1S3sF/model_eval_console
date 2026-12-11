@@ -406,10 +406,10 @@
 .reportDocumentFooter{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:16px 25px;background:#fcfdff;border-top:1px solid #edf2fb;font-size:14px;color:#5b687c}
 .reportDocumentFooter>span:first-child{display:flex;align-items:center;gap:5px}
 .scoreGood{color:#60948b;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
-.scoreWeak{color:#bc9863;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.scoreWeak{color:#c92a2a;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 .resultTag{font-size:14px;padding:3px 6px;border-radius:4px;white-space:nowrap}
 .resultPassed{background:#f1f8f4;color:#5b687c}
-.resultWeak{background:#fcf7ef;color:#5b687c}
+.resultWeak{background:#fde8e8;color:#c92a2a}
 .connectionBanner{display:flex;align-items:center;gap:14px;background:#f0f4ff;border:1px solid #e0e8fc;border-radius:9px;padding:17px 21px;margin-bottom:24px}
 .connectionBanner>span:first-child{display:grid;place-items:center;background:#e6edfe;color:#5b687c;width:34px;height:34px;border-radius:9px;flex-shrink:0}
 .connectionBanner strong{font-size:14px;font-weight:500;color:#667fb0}

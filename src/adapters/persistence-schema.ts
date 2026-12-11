@@ -1,5 +1,6 @@
 import { validateDatasetConfig } from '../core/datasets.ts';
 import { hasValidSampleTags } from '../core/sample-tags.ts';
+import { isValidScore } from '../core/evaluation.ts';
 import { isDifyFormConfig } from '../core/dify-fields.ts';
 import { isChatSession, isEvaluationSource, isReportDocument, isReportSettings } from './extension-schema.ts';
 import { isRecord } from '../utils/guards.ts';
@@ -62,7 +63,9 @@ function isScores(value: unknown): value is DimensionScores {
 
 function isScoredSample(value: unknown): value is ScoredSample {
   return isSample(value) && isRecord(value) && typeof value.answer === 'string'
-    && typeof value.feedback === 'string' && isScores(value.scores) && hasValidSampleTags(value);
+    && typeof value.feedback === 'string' && isScores(value.scores) && hasValidSampleTags(value)
+    && (value.scoreSource === undefined || value.scoreSource === 'judge' || value.scoreSource === 'external')
+    && (value.externalScore === undefined || isValidScore(value.externalScore));
 }
 
 function isReport(value: unknown): value is EvaluationReport {
@@ -70,7 +73,8 @@ function isReport(value: unknown): value is EvaluationReport {
   const metrics = value.metrics;
   return isRecord(value) && typeof value.id === 'string' && typeof value.runId === 'string'
     && typeof value.datasetId === 'string' && typeof value.topic === 'string'
-    && isDateString(value.createdAt) && isModel(value.model) && value.isDemo === true
+    && isDateString(value.createdAt) && isModel(value.model) && typeof value.isDemo === 'boolean'
+    && (value.passThreshold === undefined || isValidScore(value.passThreshold))
     && isArrayOf(value.results, isScoredSample) && value.results.length > 0
     && isScores(metrics)
     && ['overall', 'passRate', 'passedCount', 'sampleCount'].every(key => isFiniteNumber(metrics[key]))
@@ -86,7 +90,8 @@ function isRequest(value: unknown): value is RunRequest {
   if (value.kind === 'batch') return isArrayOf(value.configs, isConfig) && value.configs.length > 0
     && value.configs.length <= 50 && typeof value.filename === 'string' && (value.source === undefined || value.source === 'dify');
   if (value.kind === 'pipeline') return isConfig(value.config) && isModel(value.model);
-  return value.kind === 'evaluate' && isDataset(value.dataset) && isModel(value.model);
+  return value.kind === 'evaluate' && isDataset(value.dataset) && isModel(value.model)
+    && (value.passThreshold === undefined || isValidScore(value.passThreshold));
 }
 
 function isRun(value: unknown): value is WorkflowRun {

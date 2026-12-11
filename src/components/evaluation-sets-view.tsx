@@ -29,7 +29,7 @@ export function EvaluationSetsView() {
       <span className={s.demoBadge}>{dataset.evaluationSource ? EVALUATION_SOURCE_LABELS[dataset.evaluationSource.kind] : '独立留出'}</span><h3>{dataset.config.topic}</h3><p>{dataset.evaluationSource?.reference ?? '生成数据时独立划分'}</p><footer><strong>{dataset.evaluationSamples.length} <small>条样本</small></strong><span>{formatDate(dataset.createdAt)}</span></footer></button>)}</div>
     {selected ? <section className={s.panel}><div className={s.panelHeader}><h2>{selected.config.topic}</h2><Button variant="secondary" onClick={() => downloadDataset(selected, 'evaluation')}><Download size={14} />导出评测集</Button></div>
       <p className={x.sourceDescription}>{selected.evaluationSource?.instructions ?? selected.config.requirements}</p><SampleTable key={selected.id} samples={selected.evaluationSamples} />
-      <div className={x.panelAction}>{selected.isDemo?<Link href="/evaluations" className={s.textLink}>前往评测中心选择此演示评测集<ArrowRight size={14} /></Link>:<p>真实评测集已保存，模型推理与评分服务接入后可执行正式评测。</p>}</div></section>
+      <div className={x.panelAction}>{selected.isDemo?<Link href="/evaluations" className={s.textLink}>前往评测中心选择此演示评测集<ArrowRight size={14} /></Link>:<Link href="/evaluations" className={s.textLink}>前往评测中心发起真实评测<ArrowRight size={14} /></Link>}</div></section>
       : <EmptyState title="暂无这类评测集" description="先创建知识库 / Benchmark 评测集，或选择数据集进行改写。" icon={BookOpen} />}
     {open && <EvaluationSetModal onClose={() => setOpen(false)} />}</>;
 }

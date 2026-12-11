@@ -5,7 +5,7 @@ import { loadWorkspace, saveWorkspace } from '@/adapters/browser-storage';
 import { DEFAULT_SETTINGS } from '@/adapters/seed-workspace';
 import { DEFAULT_REPORT_SETTINGS } from '@/core/report-document';
 import { workspaceReducer } from '@/core/workspace';
-import type { ChatSession, ConnectionSettings, Dataset, EvaluationReport, ModelCredential, ReportSettings, RunRequest, WorkspaceState } from '@/types/workbench';
+import type { ChatSession, ConnectionSettings, Dataset, EvaluationReport, ModelCredential, ReportSettings, RunRequest, ScoredSample, WorkspaceState } from '@/types/workbench';
 import { useRunner } from './use-runner';
 
 interface WorkspaceContextValue {
@@ -21,6 +21,7 @@ interface WorkspaceContextValue {
   addEvaluationSet: (dataset: Dataset) => void;
   saveReportSettings: (settings: ReportSettings) => void;
   replaceReport: (report: EvaluationReport) => void;
+  saveReportScores: (options: { reportId: string; results: ScoredSample[] }) => void;
   saveSampleTags: (options: { reportId: string; sampleId: string; tags: string[] | undefined }) => void;
   saveChat: (session: ChatSession) => void;
   modelCredential: ModelCredential;
@@ -77,6 +78,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     addEvaluationSet: dataset => dispatch({ type: 'evaluation-set', dataset }),
     saveReportSettings: settings => dispatch({ type: 'report-settings', settings }),
     replaceReport: report => dispatch({ type: 'report-document', report }),
+    saveReportScores: options => dispatch({ type: 'report-scores', ...options }),
     saveSampleTags: options => dispatch({ type: 'sample-tags', ...options }),
     saveChat: session => dispatch({ type: 'chat', session }),
     modelCredential, rememberModelCredential: credential => setModelCredential({ ...credential, baseUrl: credential.baseUrl.trim() }),

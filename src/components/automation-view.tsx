@@ -15,7 +15,7 @@ export function AutomationView() {
   const dataset = choices.find(item => item.id === datasetId) ?? choices[0];
   const latest = state.runs.find(run=>!run.id.startsWith('demo-'));
   return <><PageHeading title="自动生成" description="从业务数据到评测报告，在这里一次完成。" />
-    <div className={s.notice}>训练集和评测集可分别接入Dify生成；真实模型评分与报告仍待接入。<Link href="/settings">查看接入状态 →</Link></div>
+    <div className={s.notice}>训练集和评测集可分别接入Dify生成；真实评测请在评测中心发起，一键全流程仍为演示。<Link href="/settings">查看接入状态 →</Link></div>
     <section className={s.hero}><span className={s.kicker}>从数据到报告</span><h2>一次设置，自动完成。</h2><p>填写主题和生成要求，得到数据集、评测集与评测报告。</p>
       <ol className={s.steps}>{['生成数据集', '生成评测集', '模型回答与评分', '生成评测报告'].map((step,index)=><li key={step}><span>{index+1}</span>{step}</li>)}</ol>
       <div className={s.actions}><Button intent="training" disabled={busy} onClick={()=>openGenerator('generate')}>生成训练数据集（Dify）<ArrowRight size={18} /></Button><DifyEvaluationLauncher/><Button variant="secondary" disabled={busy} onClick={()=>openGenerator('pipeline')}><Play size={18} />{busy?'任务运行中':'一键运行全流程（演示）'}</Button></div><p className={s.note}>训练集和评测集分别生成、分别保存。模型训练在火山方舟完成。</p>

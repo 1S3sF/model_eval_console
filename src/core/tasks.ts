@@ -30,7 +30,7 @@ export function createRun(request: RunRequest): WorkflowRun {
   return {
     id: crypto.randomUUID(), kind: request.kind, title: topic, status: 'running', request,
     createdAt: new Date().toISOString(), stage: getRunStages(request.kind)[0],
-    completed: 0, total: 1, stages: [], isDemo: !('source' in request && request.source === 'dify'),
+    completed: 0, total: 1, stages: [], isDemo: request.kind === 'evaluate' ? request.dataset.isDemo : !('source' in request && request.source === 'dify'),
     ...(request.kind === 'evaluate' ? { datasetId: request.dataset.id } : {}),
   };
 }
@@ -46,6 +46,6 @@ export function getRunDataPurpose(request:RunRequest):'training'|'evaluation'{
 
 export function recoverRuns(runs: WorkflowRun[]): WorkflowRun[] {
   return runs.map(run => run.status === 'running'
-    ? { ...run, status: 'interrupted', error: '页面已刷新，演示任务被中断。可以重新运行。' }
+    ? { ...run, status: 'interrupted', error: '页面已刷新，任务被中断。可以重新运行。' }
     : run);
 }

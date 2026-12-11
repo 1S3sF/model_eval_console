@@ -44,7 +44,11 @@ export interface EvaluationSource {
 export type ReportSectionKind = 'information' | 'summary' | 'recommendations' | 'samples' | 'custom';
 export interface ReportSection { id: string; title: string; kind: ReportSectionKind; enabled: boolean }
 export interface ReportSettings { sections: ReportSection[]; writer: ModelConnection; feishuTarget: string }
-export interface ReportDocument { sections: ReportSection[]; writer: ModelConnection; generatedAt: string; mode: 'demo' }
+export interface ReportDocument {
+  sections: ReportSection[]; writer: ModelConnection; generatedAt: string; mode: 'demo' | 'live';
+  /** 报告模型为自定义章节撰写的正文，键为章节 id。 */
+  customContent?: Record<string, string>;
+}
 
 export interface ChatMessage {
   id: string; role: 'user' | 'assistant'; content: string;
@@ -87,10 +91,16 @@ export interface DimensionScores {
   relevance: number;
 }
 
+export type ScoreSource = 'judge' | 'external';
+
 export interface ScoredSample extends QuestionSample {
   answer: string;
   scores: DimensionScores;
   feedback: string;
+  /** 未设置表示演示评分。 */
+  scoreSource?: ScoreSource;
+  /** 外部平台只给综合分时记录在此，优先于三维平均。 */
+  externalScore?: number;
   autoTags?: { label: string; reason: string }[];
   manualTags?: string[];
 }
@@ -113,7 +123,9 @@ export interface EvaluationReport {
   metrics: ReportMetrics;
   conclusion: string;
   recommendations: string[];
-  isDemo: true;
+  isDemo: boolean;
+  /** 未设置的历史报告按 PASS_THRESHOLD 计算。 */
+  passThreshold?: number;
   evaluationSource?: EvaluationSource;
   document?: ReportDocument;
 }
@@ -121,7 +133,7 @@ export interface EvaluationReport {
 export type RunRequest =
   | { kind: 'generate'; config: DatasetConfig; source?: 'dify' }
   | { kind: 'batch'; configs: DatasetConfig[]; filename: string; source?: 'dify' }
-  | { kind: 'evaluate'; dataset: Dataset; model: ModelConnection }
+  | { kind: 'evaluate'; dataset: Dataset; model: ModelConnection; passThreshold?: number }
   | { kind: 'pipeline'; config: DatasetConfig; model: ModelConnection };
 
 export interface StageRecord {
@@ -172,11 +184,19 @@ export interface WorkbenchGateway {
     model: ModelConnection;
     onProgress: (completed: number) => void;
   }): Promise<Prediction[]>;
-  scoreSamples(options: { dataset: Dataset; predictions: Prediction[] }): Promise<ScoredSample[]>;
-  writeReport(options: {
-    runId: string;
+  scoreSamples(options: {
     dataset: Dataset;
-    model: ModelConnection;
-    results: ScoredSample[];
-  }): Promise<EvaluationReport>;
+    predictions: Prediction[];
+    onProgress: (completed: number) => void;
+  }): Promise<ScoredSample[]>;
+  writeReport(options: ReportWritingOptions): Promise<EvaluationReport>;
+}
+
+export interface ReportWritingOptions {
+  runId: string;
+  dataset: Dataset;
+  model: ModelConnection;
+  results: ScoredSample[];
+  passThreshold: number;
+  settings: ReportSettings;
 }

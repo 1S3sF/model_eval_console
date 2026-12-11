@@ -18,7 +18,9 @@ export function isReportSettings(value: unknown): value is ReportSettings {
 
 export function isReportDocument(value: unknown): value is ReportDocument {
   return isObject(value) && isSections(value.sections) && isModelConnection(value.writer)
-    && value.mode === 'demo' && typeof value.generatedAt === 'string' && Number.isFinite(Date.parse(value.generatedAt));
+    && (value.mode === 'demo' || value.mode === 'live')
+    && (value.customContent === undefined || (isObject(value.customContent) && Object.values(value.customContent).every(item => typeof item === 'string')))
+    && typeof value.generatedAt === 'string' && Number.isFinite(Date.parse(value.generatedAt));
 }
 
 export function isEvaluationSource(value: unknown): value is EvaluationSource {

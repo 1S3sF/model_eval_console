@@ -59,12 +59,13 @@ export function buildDemoScores(options: { samples: QuestionSample[]; prediction
 }
 
 export function buildDemoReport(options: {
-  runId: string; dataset: Dataset; model: ModelConnection; results: ScoredSample[]; createdAt?: string;
+  runId: string; dataset: Dataset; model: ModelConnection; results: ScoredSample[]; createdAt?: string; passThreshold?: number;
 }): EvaluationReport {
-  const metrics = summarizeResults(options.results);
+  const metrics = summarizeResults(options.results, options.passThreshold);
   return { id: crypto.randomUUID(), runId: options.runId, datasetId: options.dataset.id,
     topic: options.dataset.config.topic, createdAt: options.createdAt ?? new Date().toISOString(),
     model: { ...options.model }, results: options.results, metrics, isDemo: true,
+    ...(options.passThreshold === undefined ? {} : { passThreshold: options.passThreshold }),
     ...(options.dataset.evaluationSource ? { evaluationSource: options.dataset.evaluationSource } : {}),
     conclusion: `本次演示覆盖 ${metrics.sampleCount} 条独立评测样本，综合得分 ${metrics.overall.toFixed(1)} 分，`
       + `通过率 ${metrics.passRate.toFixed(1)}%。结果用于展示评测流程与报告结构，不代表真实模型能力。`,
