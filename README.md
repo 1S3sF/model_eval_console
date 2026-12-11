@@ -35,6 +35,12 @@ Dify 训练和评测连接独立保存于被 Git 忽略的服务端配置文件�
 
 本机配置与服务契约见 [接入文档](docs/integration.md)。仓库不包含本机密钥、生成数据或服务端配置文件。历史与结果保存在当前浏览器，聊天 API Key 仅保存在页面内存；刷新中断前端任务，不支持关页后台运行。
 
+## 公网演示版部署
+
+工作台的接口没有登录验证，公网部署只开放演示版。部署时设置环境变量 `NEXT_PUBLIC_EVALSTUDIO_PUBLIC_DEMO=1`，所有 `/api/*` 接口（Dify、模型配置、真实评测、聊天）在服务端统一返回 403，页面顶部显示演示版提示，只能浏览演示数据与演示聊天。该变量在构建时写入页面，修改后需要重新部署。真实使用请在本机运行。
+
+以 Vercel 为例：在 Vercel 导入本仓库，框架选 Next.js，环境变量添加 `NEXT_PUBLIC_EVALSTUDIO_PUBLIC_DEMO=1` 后部署；之后推送到 `main` 会自动重新部署。
+
 ## Android
 
 [下载 Android 测试包](https://github.com/1S3sF/model_eval_console/releases/download/v1.0.0/EvalStudio-1.0.0.apk)。客户端需要填写手机可访问的工作台服务地址，提供离线欢迎页；源码公开并不表示后端已部署。网页版更新由连接的服务提供，本次界面变更不修改原生包。构建与使用见 [Android 文档](docs/android.md)。
@@ -50,3 +56,7 @@ npm run build
 ```
 
 测试覆盖数据划分、动态字段、CSV、真实 HTTP 适配、标签复核、评分汇总、失败中断及存储恢复。验收记录见 [validation.md](docs/validation.md)。
+
+## 许可证
+
+[MIT](LICENSE)

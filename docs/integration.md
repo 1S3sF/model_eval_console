@@ -121,6 +121,10 @@
 
 `RunRequest` 新增 `{kind:'pipeline', source:'dify', config, evaluationConfig, model, passThreshold}`：`config` 为训练集配置（`trainRatio=1`），`evaluationConfig` 为评测集配置（`purpose='evaluation'`、`trainRatio=0`），两者共用主题和生成要求，各带对应 Dify 应用的 `dify` 表单。总数按比例拆分（`splitPipelineCount`，训练数四舍五入）。`executeWorkflow` 依次生成训练集、评测集，评测题与本次训练题标准化后重复即中止且不保存评测集，然后进入真实评测链路。不带 `source` 的旧 `pipeline` 请求仍走演示网关，供历史记录重跑。
 
+## 公网演示版开关
+
+`NEXT_PUBLIC_EVALSTUDIO_PUBLIC_DEMO=1` 时，`src/proxy.ts` 对 `/api/:path*` 一律返回 403（`{error}`，不缓存），判断逻辑在 `src/core/public-demo.ts`。所有真实调用都经由 `/api` 路由处理器，项目没有 Server Function，因此这一处拦截覆盖全部服务端入口；新增服务端入口时必须保持在 `/api` 下或自行检查开关。前端只在外壳显示提示，各功能通过接口的 403 错误文案说明不可用。该变量在 `next build` 时内联，修改后需重新构建。
+
 ## Dify 官方参考
 
 [Run Workflow](https://docs.dify.ai/en/api-reference/workflow-runs/run-workflow) 使用 `POST /workflows/run`，输入包括实际工作流变量 `inputs`、`response_mode` 与用户标识 `user`。支持 blocking 和 streaming；streaming 返回 SSE，适合展示长流程进度。任务 ID 与运行 ID用途不同，后续服务端需分别保留，并按实际安装的 Dify 版本核对事件合同。

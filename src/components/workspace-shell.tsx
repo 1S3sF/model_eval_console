@@ -10,6 +10,7 @@ import { GeneratorModal } from './generator-modal';
 import { LoadingState, Modal } from './ui';
 import { useWorkspace } from './workspace-provider';
 import { getRunProgress, isGenerationRun, STAGE_LABELS } from '@/core/tasks';
+import { isPublicDemo, SOURCE_REPOSITORY_URL } from '@/core/public-demo';
 import s from './workspace.module.css';
 import t from './workspace-theme.module.css';
 
@@ -104,6 +105,10 @@ function LiveRun() {
       <span>{run.title}</span></div><b>{getRunProgress(run)}%</b><ChevronRight size={16} /></Link>;
 }
 
+function PublicDemoNotice() {
+  return <p role="note" className={s.storageWarning}>这是公网演示版：只展示演示数据，接入 Dify、模型和聊天等真实功能已关闭。需要真实使用请在本机运行，<a href={SOURCE_REPOSITORY_URL} target="_blank" rel="noreferrer">源码见 GitHub</a>。</p>;
+}
+
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { ready, warning, toast, generatorMode } = useWorkspace();
@@ -111,7 +116,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [showGuide, setShowGuide] = useState(false);
   return <div data-tone={getPageTone(path)} className={`${s.app} ${t.shell}`}><Sidebar path={path} mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
     <div className={s.mainShell}><Topbar path={path} mobileOpen={mobileOpen} onMenu={() => setMobileOpen(true)} onGuide={() => setShowGuide(true)} />
-      <main data-region="content" className={s.main} id="main-content">{warning && <div role="alert" className={s.storageWarning}>{warning}</div>}
+      <main data-region="content" className={s.main} id="main-content">{isPublicDemo(process.env.NEXT_PUBLIC_EVALSTUDIO_PUBLIC_DEMO) && <PublicDemoNotice />}
+        {warning && <div role="alert" className={s.storageWarning}>{warning}</div>}
         {ready ? children : <LoadingState />}
 
       </main></div>
