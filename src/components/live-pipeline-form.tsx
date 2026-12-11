@@ -14,6 +14,7 @@ import { useModelEndpoint } from './use-model-endpoint';
 import { Button, NumberInput } from './ui';
 import { useWorkspace } from './workspace-provider';
 import s from './workspace.module.css';
+import x from './extensions.module.css';
 
 const DEFAULT_TOTAL = 50;
 
@@ -70,7 +71,7 @@ function PipelineFields({ trainingSchema, evaluationSchema, target }: { training
     <div className={s.splitPreview}><span><i />训练集 <strong>{Number.isFinite(counts.training) ? counts.training : '—'}</strong> 条</span><span><i />评测集 <strong>{Number.isFinite(counts.evaluation) ? counts.evaluation : '—'}</strong> 条</span></div></div>
     <DifySection title="训练数据 Dify" schema={trainingSchema} form={draft.training} onChange={training => update({ training })} />
     <DifySection title="评测集 Dify" schema={evaluationSchema} form={draft.evaluation} onChange={evaluation => update({ evaluation })} />
-    <p className={s.formHelp}>依次运行：训练 Dify 生成训练集 → 评测 Dify 生成评测集（与本次训练题去重）→ 被测模型「{target.name}」回答 → 裁判打分 → 报告撰写。每组最多 100 条；会产生 Dify 和模型调用费用，失败不自动重试，已生成的数据集会保留。</p>
+    <p className={x.pipelineNote}>依次运行：训练 Dify 生成训练集 → 评测 Dify 生成评测集（与本次训练题去重）→ 被测模型「{target.name}」回答 → 裁判打分 → 报告撰写。每组最多 100 条；会产生 Dify 和模型调用费用，失败不自动重试，已生成的数据集会保留。</p>
     {error && <p role="alert" className={s.formError}>{error}</p>}
     <footer className={s.modalFooter}><span className={s.muted}>真实调用 · 训练在火山方舟单独完成</span><Button type="submit" disabled={busy}><Sparkles size={16} />开始全流程<ArrowRight size={15} /></Button></footer>
   </form>;
