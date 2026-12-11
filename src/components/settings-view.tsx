@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowRight, Bot, Database, FileText, LibraryBig, Scale, Target, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Bot, Clapperboard, Database, FileText, ImagePlus, LibraryBig, Scale, Target, type LucideIcon } from 'lucide-react';
 import type { ModelPurpose } from '@/types/model-endpoint';
 import { ModelEndpointSettings } from './model-endpoint-settings';
 import { PageHeading } from './ui';
@@ -9,6 +9,7 @@ import { useWorkspace } from './workspace-provider';
 import s from './workspace.module.css';
 import x from './extensions.module.css';
 import { DifyConnectionSettings } from './dify-connection-settings';
+import { MediaModelSettings } from './media-model-settings';
 
 function ConnectionCard({ title, description, icon: Icon, status, children }: {
   title: string; description: string; icon: LucideIcon; status: string; children: ReactNode;
@@ -31,12 +32,16 @@ const MODEL_CARDS: { purpose: ModelPurpose; title: string; description: string; 
 
 export function SettingsView() {
   const { state } = useWorkspace();
-  return <><PageHeading title="接入设置" description="连接聊天模型、两个 Dify 应用，以及评测用的被测、裁判和报告撰写模型。点击对应项目填写。" />
+  return <><PageHeading title="接入设置" description="连接聊天模型、两个 Dify 应用、评测用的被测、裁判和报告撰写模型，以及 R2V 的视频和参考图生成模型。点击对应项目填写。" />
     <div className={s.settingsForm}><ConnectionCard icon={Bot} title="模型聊天" description="使用服务端预先设置好的模型，通过接入地址连接。" status={state.settings.model.baseUrl ? '已保存配置 · 未验证' : '尚未配置'}>
       <p className={x.connectionHint}>{state.settings.model.baseUrl || '尚未填写地址，可先体验聊天界面。'}</p><Link href="/?connect=1" className={`${s.button} ${s.secondary}`}>配置或测试模型连接<ArrowRight size={14} /></Link>
     </ConnectionCard><DifySettings purpose="dataset" /><DifySettings purpose="evaluation" />
       {MODEL_CARDS.map(card => <ConnectionCard key={card.purpose} icon={card.icon} title={card.title} description={card.description} status="本机服务端保存">
         <ModelEndpointSettings purpose={card.purpose} /></ConnectionCard>)}
+      <ConnectionCard icon={Clapperboard} title="R2V · 视频生成模型" description="参考图 + 提示词生成视频，用于生成 R2V 训练集和评测。可接入任意视频模型或自建后端。" status="通用接入模板">
+        <MediaModelSettings purpose="video" /></ConnectionCard>
+      <ConnectionCard icon={ImagePlus} title="R2V · 参考图生成模型" description="由提示词直接生成参考图，作为参考图的第二种来源。" status="通用接入模板">
+        <MediaModelSettings purpose="image" /></ConnectionCard>
       <p className={s.muted}>每项连接单独测试并保存，互不影响；不配置也能先使用聊天。</p></div>
   </>;
 }

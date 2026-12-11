@@ -18,3 +18,5 @@ android_app/**/build/
 *.jks
 *.keystore
 .model-*.local.json*
+.media-model-*.local.json*
+media/

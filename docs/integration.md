@@ -121,6 +121,22 @@
 
 `RunRequest` 新增 `{kind:'pipeline', source:'dify', config, evaluationConfig, model, passThreshold}`：`config` 为训练集配置（`trainRatio=1`），`evaluationConfig` 为评测集配置（`purpose='evaluation'`、`trainRatio=0`），两者共用主题和生成要求，各带对应 Dify 应用的 `dify` 表单。总数按比例拆分（`splitPipelineCount`，训练数四舍五入）。`executeWorkflow` 依次生成训练集、评测集，评测题与本次训练题标准化后重复即中止且不保存评测集，然后进入真实评测链路。不带 `source` 的旧 `pipeline` 请求仍走演示网关，供历史记录重跑。
 
+## R2V 媒体模型接入壳子
+
+视频生成模型和参考图生成模型使用同一套声明式模板接入（`src/core/media-template.ts`、`src/core/media-request.ts`），覆盖三类常见接口：异步任务（提交 → 任务 ID → 查询 → 结果链接，如火山方舟、阿里百炼）、同步接口（直接返回结果）、OpenAI 兼容 `/v1/videos` 网关。预设见 `src/core/media-presets.ts`，只是起点，使用前按模型官方文档核对字段。自建后端协议见 [media_model_protocol.md](media_model_protocol.md)。
+
+| 接口 | 作用 |
+| --- | --- |
+| `GET/POST /api/media_model_config?purpose=video\|image` | 读取（不含密钥）/ 校验并保存连接；保存不调用模型 |
+| `POST /api/media_generation?purpose=…` | `action`：`preview` 渲染请求（密钥打码、长内容截断，不调用模型）；`submit` 提交；`poll` 查询一次，完成即下载 |
+| `POST /api/media_files` | 上传参考图（PNG / JPEG / WebP，≤10MB，同源校验） |
+| `GET /api/media_files/{id}` | 读取本机保存的图片或视频 |
+
+- 连接保存在 `.media-model-{video|image}.local.json`（权限 0600、原子写入），API Key 留空且提交地址不变时沿用旧密钥。
+- 媒体文件保存在 `media/<uuid>.<扩展名>`，编号经正则校验，不能读取目录外文件。
+- 本机图片默认以 data URL 或纯 base64 发送；只接受公网链接的接口需要先有对象存储（尚未实现）。
+- 结果链接通常 24 小时失效，任务成功后立即下载。查询由页面驱动，关闭页面后停止查询（模型侧任务继续）。
+
 ## 公网演示版开关
 
 `NEXT_PUBLIC_EVALSTUDIO_PUBLIC_DEMO=1` 时，`src/proxy.ts` 对 `/api/:path*` 一律返回 403（`{error}`，不缓存），判断逻辑在 `src/core/public-demo.ts`。所有真实调用都经由 `/api` 路由处理器，项目没有 Server Function，因此这一处拦截覆盖全部服务端入口；新增服务端入口时必须保持在 `/api` 下或自行检查开关。前端只在外壳显示提示，各功能通过接口的 403 错误文案说明不可用。该变量在 `next build` 时内联，修改后需重新构建。
