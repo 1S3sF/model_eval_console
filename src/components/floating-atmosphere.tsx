@@ -52,7 +52,7 @@ function useFloatingPosition(open: boolean) {
   return { frameRef, position, startDrag, moveDrag, moveWithKeys, stopDrag: () => { dragRef.current = null; } };
 }
 
-export function FloatingAtmosphere({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function FloatingAtmosphere({ open, onOpenChange, onDivination }: { open: boolean; onOpenChange: (open: boolean) => void; onDivination: () => void }) {
   const launcherRef = useRef<HTMLButtonElement>(null);
   const handleRef = useRef<HTMLButtonElement>(null);
   const floating = useFloatingPosition(open);
@@ -62,7 +62,7 @@ export function FloatingAtmosphere({ open, onOpenChange }: { open: boolean; onOp
     <button ref={launcherRef} className={f.launcher} aria-label="打开聊天氛围" aria-expanded={open} aria-controls="floating-atmosphere" onClick={() => onOpenChange(!open)}><Sparkles size={22} /><span>聊天氛围</span></button>
     {open && <aside ref={floating.frameRef} id="floating-atmosphere" className={f.window} style={floating.position} aria-label="聊天氛围悬浮窗" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closeWindow(); } }}>
       <header className={f.header}><button ref={handleRef} className={f.handle} aria-label="拖动聊天氛围窗口，方向键移动" onPointerDown={floating.startDrag} onPointerMove={floating.moveDrag} onPointerUp={floating.stopDrag} onPointerCancel={floating.stopDrag} onLostPointerCapture={floating.stopDrag} onKeyDown={floating.moveWithKeys}><GripHorizontal size={19} /><span>聊天氛围<small>拖动到你喜欢的位置</small></span></button><button className={f.close} aria-label="收起聊天氛围" onClick={closeWindow}><X size={18} /></button></header>
-      <ChatAtmosphere />
+      <ChatAtmosphere onDivination={onDivination} />
     </aside>}
   </>;
 }

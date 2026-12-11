@@ -2,9 +2,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import a from './chat-atmosphere.module.css';
 
-const SCENES = [['cat', '小猫陪伴'], ['dog', '小狗伙伴'], ['snow', '雪夜来信'], ['bagua', '八卦小签'], ['wood', '木鱼静心']] as const;
-const FORTUNES = ['放慢一点，也是在前进。', '给今天留一个小小的惊喜。', '答案或许藏在一次新的尝试里。', '先做眼前的一件小事。'];
-type Scene = typeof SCENES[number][0];
+const SCENES = [['cat', '小猫陪伴'], ['dog', '小狗伙伴'], ['snow', '雪夜来信'], ['bagua', '周易算卦'], ['wood', '木鱼静心']] as const;
+type Scene = Exclude<typeof SCENES[number][0], 'bagua'>;
 
 function useAmbientMusic() {
   const [playing, setPlaying] = useState(false);
@@ -47,25 +46,23 @@ function Pet({ dog }: { dog: boolean }) {
 
 function SceneCompanion({ scene }: { scene: Scene }) {
   const [count, setCount] = useState(0);
-  const [fortune, setFortune] = useState('心有所问，慢慢有回响。');
   function interact() {
     setCount(value => value + 1);
-    if (scene === 'bagua') setFortune(FORTUNES[Math.floor(Math.random() * FORTUNES.length)]);
   }
-  const label = scene === 'wood' ? '敲一敲木鱼' : scene === 'bagua' ? '抽一支小签' : scene === 'snow' ? '收集一片雪花' : '摸摸伙伴';
+  const label = scene === 'wood' ? '敲一敲木鱼' : scene === 'snow' ? '收集一片雪花' : '摸摸伙伴';
   return <div className={a.companion}><button className={a.art} onClick={interact} aria-label={label}>
-    {scene === 'cat' || scene === 'dog' ? <Pet dog={scene === 'dog'} /> : scene === 'bagua' ? <span className={a.bagua}>☯<i>☰　☱　☲　☳<br />☴　☵　☶　☷</i></span> : scene === 'wood' ? <span className={a.wood}>◡<i /></span> : <span className={a.crystal}>❄</span>}
-    {count > 0 && <span key={count} className={a.feedback}>{scene === 'wood' ? '+1' : scene === 'bagua' ? '✧' : '♡'}</span>}
-  </button><div><strong>{scene === 'bagua' ? fortune : scene === 'wood' ? `静心一刻 · 已敲 ${count} 次` : count ? scene === 'snow' ? `收集了 ${count} 片雪花` : '有你陪着，真好。' : '留一点轻松，给此刻的对话。'}</strong><p>{label}{scene === 'bagua' ? ' · 仅供娱乐' : ' · 不影响模型回答'}</p></div></div>;
+    {scene === 'cat' || scene === 'dog' ? <Pet dog={scene === 'dog'} /> : scene === 'wood' ? <span className={a.wood}>◡<i /></span> : <span className={a.crystal}>❄</span>}
+    {count > 0 && <span key={count} className={a.feedback}>{scene === 'wood' ? '+1' : '♡'}</span>}
+  </button><div><strong>{scene === 'wood' ? `静心一刻 · 已敲 ${count} 次` : count ? scene === 'snow' ? `收集了 ${count} 片雪花` : '有你陪着，真好。' : '留一点轻松，给此刻的对话。'}</strong><p>{label} · 不影响模型回答</p></div></div>;
 }
 
-export function ChatAtmosphere() {
+export function ChatAtmosphere({ onDivination }: { onDivination: () => void }) {
   const [scene, setScene] = useState<Scene>('cat');
   const [animated, setAnimated] = useState(true);
   const { playing, toggleMusic } = useAmbientMusic();
   return <section className={a.atmosphere} data-scene={scene} data-animated={animated} aria-label="聊天氛围">
     {scene === 'snow' && <div className={a.snow} aria-hidden="true">{Array.from({ length: 16 }, (_, index) => <i key={index} style={{ '--left': `${index * 6.4}%`, '--delay': `${-index * 0.8}s`, '--duration': `${6 + index % 5}s` } as CSSProperties}>❄</i>)}</div>}
-    <div className={a.toolbar}><div className={a.choices} aria-label="选择聊天场景">{SCENES.map(([value, label]) => <button key={value} aria-pressed={scene === value} onClick={() => setScene(value)}>{label}</button>)}</div>
+    <div className={a.toolbar}><div className={a.choices} aria-label="选择聊天场景">{SCENES.map(([value, label]) => <button key={value} aria-pressed={scene === value} onClick={() => value === 'bagua' ? onDivination() : setScene(value)}>{label}</button>)}</div>
       <div className={a.options}><button aria-pressed={playing} onClick={toggleMusic}>{playing ? '♫ 关闭音乐' : '♫ 轻音乐'}</button><button aria-pressed={animated} onClick={() => setAnimated(value => !value)}>{animated ? '暂停动效' : '开启动效'}</button></div></div>
     <SceneCompanion key={scene} scene={scene} />
   </section>;
